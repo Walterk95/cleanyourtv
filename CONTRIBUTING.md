@@ -72,3 +72,8 @@ restyle, a platform port, anything with its own background services or network a
 - Be kind in reviews. Most contributors here are doing this for their parents.
 
 By contributing you agree your work is released under the repo's MIT licence.
+
+
+## Resource-conscious development
+
+Follow [AGENTS.md](AGENTS.md): group related edits and local tests before pushing. Documentation and example-list validation remains mandatory because it checks actual supported-device data. Do not skip the Android launcher checks for changes affecting the launcher or its build.
