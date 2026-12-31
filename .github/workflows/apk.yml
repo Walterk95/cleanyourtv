@@ -104,6 +104,15 @@ jobs:
     steps:
       - name: Fetch the APK built above
         run: gh run download "$GITHUB_RUN_ID" --name tvhome-apk --dir apk
+      - name: Keep the version being replaced (for rollback)
+        run: |
+          tags=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
+          grep -qx tv-latest <<<"$tags" || exit 0
+          prev=$(gh release view tv-latest --json targetCommitish --jq .targetCommitish)
+          grep -qx "tv-${prev:0:7}" <<<"$tags" && exit 0
+          gh release download tv-latest --pattern app-release.apk --dir previous
+          gh release create "tv-${prev:0:7}" previous/app-release.apk --prerelease --target "$prev" \
+            --title "TV launcher, build ${prev:0:7}" --notes "Kept before being replaced by ${GITHUB_SHA}."
       - name: Publish the APK as the release tv-latest
         run: |
           test -f apk/app-release.apk
