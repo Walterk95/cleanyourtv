@@ -3,7 +3,8 @@ name: APK
 # Builds the launcher on GitHub so it can be installed from a computer with no JDK or Android SDK:
 #   curl -L -o tvhome.apk https://github.com/<owner>/<repo>/releases/download/tv-latest/app-release.apk
 #   APK_FILE=tvhome.apk TV_HOST=<tv ip> launcher/build-and-install.sh
-# The release "tv-latest" is replaced by every build of the branches below.
+# A push only builds and checks. Nothing is published unless the workflow is run by hand on launcher-v1 with
+# "publish" ticked (gh workflow run apk.yml --ref launcher-v1 -f publish=true): that replaces release "tv-latest".
 # Rollback: each replaced build stays available as release tv-<commit>. Download its app-release.apk and run
 # APK_FILE=app-release.apk launcher/build-and-install.sh (works while versionCode is unchanged).
 
@@ -11,6 +12,11 @@ on:
   push:
     branches: [launcher-v1]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Replace the public release tv-latest with this build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -90,7 +96,8 @@ jobs:
           echo "published: $old"
           echo "new:       $new"
           [ "$new" = "$old" ]
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tvhome-apk
           path: launcher/app/build/outputs/apk/release/app-release.apk
@@ -103,7 +110,7 @@ jobs:
   publish:
     name: Publish the release
     needs: apk
-    if: github.ref == 'refs/heads/launcher-v1'
+    if: ${{ inputs.publish && github.ref == 'refs/heads/launcher-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
