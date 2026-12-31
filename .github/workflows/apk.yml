@@ -4,6 +4,8 @@ name: APK
 #   curl -L -o tvhome.apk https://github.com/<owner>/<repo>/releases/download/tv-latest/app-release.apk
 #   APK_FILE=tvhome.apk TV_HOST=<tv ip> launcher/build-and-install.sh
 # The release "tv-latest" is replaced by every build of the branches below.
+# Rollback: each replaced build stays available as release tv-<commit>. Download its app-release.apk and run
+# APK_FILE=app-release.apk launcher/build-and-install.sh (works while versionCode is unchanged).
 
 on:
   push:
@@ -76,6 +78,18 @@ jobs:
         run: |
           size=$(stat -c %s launcher/app/build/outputs/apk/release/app-release.apk)
           echo "release APK: $((size / 1024)) KB"
+      - name: Same signing certificate as the published APK (so updating and rolling back both work)
+        run: |
+          code=$(curl -sSL -o "$RUNNER_TEMP/published.apk" -w '%{http_code}' \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/tv-latest/app-release.apk")
+          if [ "$code" = 404 ]; then echo "Nothing published yet."; exit 0; fi
+          [ "$code" = 200 ]
+          cert() { "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256'; }
+          old=$(cert "$RUNNER_TEMP/published.apk")
+          new=$(cert launcher/app/build/outputs/apk/release/app-release.apk)
+          echo "published: $old"
+          echo "new:       $new"
+          [ "$new" = "$old" ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tvhome-apk
